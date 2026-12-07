@@ -1,0 +1,97 @@
+# --- Self-hosted (open-source edition) ---------------------------------
+# true: one free workspace, every feature, no plans or billing pages (lib/self-hosted.ts). Unset on Relvista Cloud.
+RELVISTA_SELF_HOSTED=
+# Who runs the install, shown on Help, the invitation page and in emails; and their own policy pages.
+RELVISTA_OPERATOR_NAME=
+RELVISTA_OPERATOR_URL=
+RELVISTA_PRIVACY_URL=
+RELVISTA_TERMS_URL=
+# A directory for attachments when there is no R2 bucket (the Docker image sets /data/attachments).
+RELVISTA_ATTACHMENTS_DIR=
+# Google Analytics on the public pages; off when empty. Needed at build time.
+NEXT_PUBLIC_GA_MEASUREMENT_ID=
+
+# Every variable this application needs, with no values in it.
+#
+# `.dev.vars` is what wrangler reads locally and is gitignored; this file is
+# the list, so a deploy does not have to be reverse-engineered from the code.
+# On Cloudflare the four secrets below are set with `wrangler secret put` and
+# the two public ones live in `wrangler.jsonc`.
+
+# --- Database -----------------------------------------------------------
+# MUST be the `crm_runtime` role. It owns nothing and holds no BYPASSRLS, which
+# is the only reason row-level security applies to it at all — production
+# once pointed this at Neon's `neondb_owner`, which has BYPASSRLS, and every
+# organisation could read every other one. `npm run db:verify` checks it.
+DATABASE_URL=
+
+# Migrations only, and deliberately a different variable: this role can
+# create tables, and the role that serves requests must not.
+MIGRATE_URL=
+
+# --- Clerk --------------------------------------------------------------
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+
+# --- Stripe -------------------------------------------------------------
+# Billing is optional: without these the trial still runs, the product works,
+# and the billing screen says it is not connected rather than failing.
+STRIPE_SECRET_KEY=
+# Monthly USD per-editor prices. Their amounts must equal PLAN_EDITOR_MINOR
+# in lib/pricing.ts (Standard 1500, Premium 2900 cents); lib/stripe.ts refuses
+# to sell when they do not. (The $49 workspace / $12 editor prices and
+# STRIPE_WORKSPACE_PRICE_ID / STRIPE_EDITOR_PRICE_ID / STRIPE_PRICE_ID were
+# retired on 25 November 2026; nothing reads them.)
+STRIPE_STANDARD_PRICE_ID=
+STRIPE_PREMIUM_PRICE_ID=
+# From the webhook endpoint in the Stripe dashboard. Without it the webhook
+# refuses every delivery, which is the correct failure.
+STRIPE_WEBHOOK_SECRET=
+
+# --- Site ---------------------------------------------------------------
+# Absolute, no trailing slash. Stripe redirects back here, and if it is unset
+# `lib/seo.ts` falls back to example.com and robots.ts serves Disallow: /.
+NEXT_PUBLIC_SITE_URL=
+# A monitored inbox on your own domain, e.g. support@<domain>. Printed on the
+# help, security, privacy and terms pages. Unset, they point at
+# mindforgetech.net instead of inventing an address that would bounce.
+NEXT_PUBLIC_SUPPORT_EMAIL=
+
+# --- Background delivery and private integration encryption -------------
+# 64 random hexadecimal characters; retain securely for decrypting existing data.
+CRM_ENCRYPTION_KEY=
+# At least 32 random characters; shared only with the scheduler.
+CRM_JOB_SECRET=
+RESEND_API_KEY=
+EMAIL_FROM=
+RESEND_WEBHOOK_SECRET=
+# Required before consent-based sequence emails can send.
+EMAIL_POSTAL_ADDRESS=
+# Operator-controlled exact HTTPS destination hosts, comma separated.
+CRM_WEBHOOK_HOSTS=
+
+# OAuth callback: {NEXT_PUBLIC_SITE_URL}/api/integrations/{provider}/callback
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=
+
+# --- Hosted lead forms --------------------------------------------------
+# Server runtime values; the site key is passed to the public form component.
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET=
+# Exact frontend hostnames, comma separated. No localhost in production.
+TURNSTILE_HOSTNAMES=
+
+# Optional dedicated Resend receiving subdomain for sequence replies.
+# Configure its MX and subscribe the signed email webhook to email.received.
+RESEND_REPLY_DOMAIN=
+
+# --- Release gates (supply through the target environment, never commit values) ---
+CRM_ENVIRONMENT=
+# Staging checks compare these non-secret production identifiers for isolation.
+CRM_PRODUCTION_ORIGIN=
+# hostname/database-name, without username/password or URL parameters.
+CRM_PRODUCTION_DATABASE_ID=
+# Optional health-monitor expectation after deploying a particular commit.
+EXPECTED_RELEASE=

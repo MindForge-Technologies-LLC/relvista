@@ -1,0 +1,86 @@
+# Relvista, self-hosted: one workspace on your own server (a DigitalOcean droplet, any VPS, or your laptop).
+#
+#   cp docker/relvista.env.example .env     # then fill it in
+#   docker compose up -d --build                    # http://<server>:3000
+#   docker compose --profile https up -d --build    # https://$RELVISTA_DOMAIN, certificates by Caddy
+#
+# Services: db (PostgreSQL), migrate (runs once per start), app (Next.js), scheduler (background jobs),
+# caddy (optional HTTPS).
+name: relvista
+
+x-build: &build
+  context: .
+  args:
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?set it in .env}
+    NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set it in .env}
+    NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:-}
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      CRM_MIGRATOR_PASSWORD: ${CRM_MIGRATOR_PASSWORD:?set it in .env}
+      CRM_RUNTIME_PASSWORD: ${CRM_RUNTIME_PASSWORD:?set it in .env}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./docker/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d relvista"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    build: { <<: *build, target: build }
+    command: ["node", "docker/migrate.mjs"]
+    environment:
+      MIGRATE_URL: postgresql://crm_migrator:${CRM_MIGRATOR_PASSWORD}@db:5432/relvista
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { <<: *build, target: app }
+    restart: unless-stopped
+    ports:
+      - "${RELVISTA_PORT:-3000}:3000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://crm_runtime:${CRM_RUNTIME_PASSWORD}@db:5432/relvista
+      RELVISTA_SELF_HOSTED: "true"
+      RELVISTA_ATTACHMENTS_DIR: /data/attachments
+    volumes:
+      - attachments:/data/attachments
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  scheduler:
+    build: { <<: *build, target: build }
+    restart: unless-stopped
+    command: ["sh", "docker/scheduler.sh"]
+    environment:
+      CRM_JOB_ORIGIN: http://app:3000
+      CRM_JOB_SECRET: ${CRM_JOB_SECRET:?set it in .env}
+    depends_on:
+      - app
+
+  caddy:
+    profiles: ["https"]
+    image: caddy:2
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${RELVISTA_DOMAIN:?set RELVISTA_DOMAIN in .env}", "--to", "app:3000"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy:/data
+    depends_on:
+      - app
+
+volumes:
+  db:
+  attachments:
+  caddy:

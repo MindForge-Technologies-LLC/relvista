@@ -1,0 +1,14 @@
+node_modules
+.next
+.open-next
+.wrangler
+.git
+.env*
+.dev.vars
+!.dev.vars.example
+docs
+marketing
+brag-output*
+graphify-out
+tests
+*.log

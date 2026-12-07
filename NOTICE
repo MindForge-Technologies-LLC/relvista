@@ -1,0 +1,45 @@
+Relvista
+Copyright (C) 2026 MindForge Technologies LLC
+
+Relvista is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License as published by the Free Software
+Foundation, version 3 (see LICENSE). It is distributed WITHOUT ANY WARRANTY.
+
+If you run a modified version of Relvista as a network service, the AGPL requires
+you to offer your users the corresponding source code of your version.
+
+The "Relvista" name and logo are trademarks of MindForge Technologies LLC and are
+not licensed under the AGPL. See TRADEMARKS.md.
+
+-------------------------------------------------------------------------------
+Third-party code
+-------------------------------------------------------------------------------
+
+Relvista began from the Kargul Starter template (Next.js 16 + React 19 +
+Tailwind CSS 4) by Kargul Studio, used under the MIT License, reproduced here as
+that license requires:
+
+MIT License
+
+Copyright (c) 2026 Kargul Studio
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Dependencies installed through npm keep their own licenses; see package-lock.json
+and each package's LICENSE file.

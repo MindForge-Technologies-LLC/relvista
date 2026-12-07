@@ -1,0 +1,88 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 20;
+  container-type: size;
+}
+
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-iteration-count: infinite;
+}
+
+.cursor svg {
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.45));
+}
+
+.tag {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  padding: 2px 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #0a0a0a;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+/* The actions sit centred near (50cqw, 78cqh); every path crosses them. */
+.a { animation-name: guide-a; }
+.b { animation-name: guide-b; }
+.c { animation-name: guide-c; }
+.d { animation-name: guide-d; }
+
+@keyframes guide-a {
+  0%   { transform: translate(8cqw, 10cqh); }
+  18%  { transform: translate(30cqw, 40cqh); }
+  34%  { transform: translate(44cqw, 78cqh); }
+  46%  { transform: translate(45cqw, 79cqh); }
+  64%  { transform: translate(78cqw, 60cqh); }
+  82%  { transform: translate(18cqw, 24cqh); }
+  100% { transform: translate(8cqw, 10cqh); }
+}
+@keyframes guide-b {
+  0%   { transform: translate(82cqw, 8cqh); }
+  20%  { transform: translate(66cqw, 44cqh); }
+  40%  { transform: translate(56cqw, 78cqh); }
+  52%  { transform: translate(57cqw, 79cqh); }
+  70%  { transform: translate(14cqw, 70cqh); }
+  86%  { transform: translate(60cqw, 14cqh); }
+  100% { transform: translate(82cqw, 8cqh); }
+}
+@keyframes guide-c {
+  0%   { transform: translate(14cqw, 88cqh); }
+  18%  { transform: translate(6cqw, 46cqh); }
+  36%  { transform: translate(40cqw, 6cqh); }
+  54%  { transform: translate(62cqw, 50cqh); }
+  72%  { transform: translate(50cqw, 80cqh); }
+  80%  { transform: translate(51cqw, 81cqh); }
+  100% { transform: translate(14cqw, 88cqh); }
+}
+@keyframes guide-d {
+  0%   { transform: translate(90cqw, 44cqh); }
+  14%  { transform: translate(70cqw, 10cqh); }
+  32%  { transform: translate(24cqw, 56cqh); }
+  50%  { transform: translate(40cqw, 82cqh); }
+  60%  { transform: translate(41cqw, 83cqh); }
+  80%  { transform: translate(88cqw, 86cqh); }
+  100% { transform: translate(90cqw, 44cqh); }
+}
+
+@media (max-width: 900px) {
+  .layer { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer { display: none; }
+}

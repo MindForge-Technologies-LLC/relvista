@@ -1,0 +1,461 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+/* Maps Clerk's components on to the tokens defined below. */
+@import "@clerk/ui/themes/shadcn.css";
+@plugin "tailwind-scrollbar";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-line-strong: var(--line-strong);
+  --color-subtle: var(--subtle);
+  --color-faint: var(--faint);
+  --color-soft: var(--soft);
+  --color-chip: var(--chip);
+  --color-icon: var(--icon);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-trend: var(--trend);
+  --color-trend-muted: var(--trend-muted);
+  --color-track: var(--track);
+  --color-status: var(--status);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --max-width-global: var(--max-width-global);
+  --padding-global: var(--padding-global);
+  --padding-section-sm: var(--padding-section-sm);
+  --padding-section-md: var(--padding-section-md);
+  --padding-section-lg: var(--padding-section-lg);
+  --padding-section-page: var(--padding-section-page);
+}
+
+@theme static {
+  --shadow-overlay: 0px 16px 40px 0px rgba(0, 0, 0, 0.5), 0px 0px 0px 1px #0e0e0e;
+
+  --ease-power1-in: cubic-bezier(0.11, 0, 0.5, 0);
+  --ease-power1-out: cubic-bezier(0.5, 1, 0.89, 1);
+  --ease-power1-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --ease-power2-in: cubic-bezier(0.32, 0, 0.67, 0);
+  --ease-power2-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-power2-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --ease-power3-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-power3-out: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-power3-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+
+  --ease-power4-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --ease-power4-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-power4-in-out: cubic-bezier(0.83, 0, 0.17, 1);
+
+  --ease-smooth-in-out: cubic-bezier(0.7, 0, 0, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --radius: 0.5rem;
+  --background: #161616;
+  --foreground: #f9fbff;
+  --card: #1b1d20;
+  --card-foreground: #f9fbff;
+  --popover: #161616;
+  --popover-foreground: #f9fbff;
+  --primary: #4124fb;
+  --primary-foreground: #f9fbff;
+  --secondary: #1e1e1e;
+  --secondary-foreground: #f9fbff;
+  --muted: #2a2a2a;
+  --muted-foreground: #7f7f7f;
+  --accent: #2a2a2a;
+  --accent-foreground: #f9fbff;
+  --destructive: #f97373;
+  --border: #232323;
+  --input: #393939;
+  --ring: #676767;
+  --sidebar: #171717;
+  --sidebar-foreground: #7f7f7f;
+  --sidebar-primary: #2a2a2a;
+  --sidebar-primary-foreground: #f9fbff;
+  --sidebar-accent: #181818;
+  --sidebar-accent-foreground: #f9fbff;
+  --sidebar-border: #232323;
+  --sidebar-ring: #676767;
+  --line-strong: #393939;
+  /*
+   * The quiet greys, lifted until they are legible.
+   *
+   * #676767 measured 2.99:1 against --card and #454545 only 1.76:1 — and
+   * --faint is not decoration, it labels sidebar sections, empty states and
+   * "No close date". Both clear 3:1 now and the ramp stays ordered:
+   * foreground, chip, soft, subtle, faint.
+   */
+  --subtle: #767676;
+  --faint: #6e6e6e;
+  --soft: #a4a4a4;
+  --chip: #cfcfcf;
+  --icon: #d0d4dd;
+  --success: #22c55e;
+  --warning: #fbbf24;
+  --danger: #f97373;
+  --trend: #00b562;
+  --trend-muted: #395e4d;
+  --track: #3a3a3a;
+  --status: #16c89e;
+
+  /*
+   * Surfaces and edges.
+   *
+   * These were literals scattered through button, card, badge and panel
+   * shadow stacks — a hard near-black ring, white inner bevels, a dark
+   * drop. Every one of them is a statement about a dark surface, so on a
+   * light one they read as grime. Named here, flipped in the light block,
+   * and the components refer to them instead.
+   */
+  --ring-contrast: #0e0e0e;
+  --ring-soft: rgba(0, 0, 0, 0.4);
+  --drop: rgba(42, 42, 42, 0.32);
+  --overlay-shadow: rgba(15, 15, 15, 0.24);
+  --bevel: rgba(255, 255, 255, 0.1);
+  --bevel-edge: rgba(255, 255, 255, 0.06);
+  --hover-surface: #252525;
+  --hover-primary: #4b30ff;
+  --hover-muted: #333333;
+  --subtle-surface: #232323;
+  --subtle-ring: #333333;
+  --sidebar-width: 254px;
+  --tag-blue-bg: #1d2b3e;
+  --tag-blue-border: #23354c;
+  --tag-blue-text: #bfdbfe;
+  --tag-purple-bg: #231f3a;
+  --tag-purple-border: #4b437b;
+  --tag-purple-text: #b7aee9;
+  --tag-green-bg: #1f3a2d;
+  --tag-green-border: #275137;
+  --tag-green-text: #b1ebc5;
+  --tag-moss-bg: #23451d;
+  --tag-moss-border: #2e5029;
+  --tag-moss-text: #b1ebc5;
+  --tag-red-bg: #3e1d1e;
+  --tag-red-border: #4c2324;
+  --tag-red-text: #febfc6;
+  --tag-orange-bg: #3e291d;
+  --tag-orange-border: #764d35;
+  --tag-orange-text: #eeb390;
+  --tag-amber-bg: #31221b;
+  --tag-amber-border: #6c4830;
+  --tag-amber-text: #fed7aa;
+  --tag-teal-bg: #102a27;
+  --tag-teal-border: #3b6149;
+  --tag-teal-text: #22c55e;
+  --tag-yellow-bg: #33301a;
+  --tag-yellow-border: #5a5228;
+  --tag-yellow-text: #fde68a;
+  --tag-neutral-bg: #2a2a2a;
+  --tag-neutral-border: #363636;
+  --tag-neutral-text: #cfcfcf;
+  --max-width-global: 76.25rem;
+  --padding-global: 1rem;
+  --padding-section-sm: 1.5rem;
+  --padding-section-md: 2rem;
+  --padding-section-lg: 2.75rem;
+  --padding-section-page: 6rem;
+}
+
+/*
+ * The light palette.
+ *
+ * Dark stays the default — it is what the product was designed in and what
+ * `:root` above holds — and this overrides every colour token when the
+ * document carries `data-theme="light"`.
+ *
+ * One block, not two. The obvious alternative is a `prefers-color-scheme`
+ * media query as well, which means maintaining this list twice and letting
+ * the two drift. Instead the inline script in `app/layout.tsx` resolves the
+ * system preference before first paint and always writes an explicit
+ * `data-theme`, so CSS only ever has to answer "is it light".
+ *
+ * `color-scheme` matters as much as the colours: without it the browser
+ * draws scrollbars, form controls and the autofill wash in the wrong mode,
+ * which is the usual tell that a light theme was bolted on.
+ *
+ * Only colour tokens are here. Radius, widths and paddings do not change
+ * with the theme, and repeating them would be two more things to drift.
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /*
+   * The page is a shade off-white and cards are pure white, rather than the
+   * dark build's near-black page with a lighter card. Inverting literally
+   * (white page, grey cards) makes every card read as disabled.
+   */
+  --background: #f7f8f9;
+  --foreground: #15171a;
+  --card: #ffffff;
+  --card-foreground: #15171a;
+  --popover: #ffffff;
+  --popover-foreground: #15171a;
+
+  /* The brand does not change with the lights. */
+  --primary: #4124fb;
+  --primary-foreground: #ffffff;
+
+  --secondary: #eceef1;
+  --secondary-foreground: #15171a;
+  --muted: #eceef1;
+  --muted-foreground: #5d636a;
+  --accent: #eceef1;
+  --accent-foreground: #15171a;
+  --destructive: #c23b3b;
+  --border: #e3e6ea;
+  --input: #d4d8de;
+  --ring: #8d939b;
+
+  --sidebar: #f1f2f4;
+  --sidebar-foreground: #5d636a;
+  --sidebar-primary: #e3e6ea;
+  --sidebar-primary-foreground: #15171a;
+  --sidebar-accent: #e8eaee;
+  --sidebar-accent-foreground: #15171a;
+  --sidebar-border: #e3e6ea;
+  --sidebar-ring: #8d939b;
+
+  --line-strong: #d4d8de;
+
+  /*
+   * The greys, re-derived rather than inverted. Each one has to clear 3:1
+   * against both --background and --card, which an arithmetic inversion of
+   * the dark values does not: #676767 flipped is #989898, and that fails on
+   * white.
+   */
+  --subtle: #5d636a;
+  --faint: #767c84;
+  --soft: #474c52;
+  --chip: #2f343a;
+  --icon: #4a5058;
+
+  /* Status colours darkened until they read on white. */
+  --success: #15803d;
+  --warning: #a35a07;
+  --danger: #c23b3b;
+  --trend: #047857;
+  --trend-muted: #bfe0ce;
+  --track: #e3e6ea;
+  --status: #0f766e;
+
+  /*
+   * The same edges, for a light surface. The rings go from near-black to a
+   * cool translucent grey, the drop loses most of its weight, and the white
+   * bevels get *stronger* rather than weaker: on a light grey control a
+   * white top edge is still the highlight, it just needs more of it to
+   * register.
+   */
+  --ring-contrast: rgba(16, 24, 40, 0.14);
+  --ring-soft: rgba(16, 24, 40, 0.12);
+  --drop: rgba(16, 24, 40, 0.08);
+  --overlay-shadow: rgba(16, 24, 40, 0.1);
+  --bevel: rgba(255, 255, 255, 0.7);
+  --bevel-edge: rgba(255, 255, 255, 0.5);
+  --hover-surface: #e8eaee;
+  --hover-primary: #3a1fe0;
+  --hover-muted: #dfe3e8;
+  --subtle-surface: #eceef1;
+  --subtle-ring: #d4d8de;
+
+  /* Tags invert properly: dark text on a tinted ground. */
+  --tag-blue-bg: #e8f0fe;
+  --tag-blue-border: #c6dafc;
+  --tag-blue-text: #1a4480;
+  --tag-purple-bg: #efeafd;
+  --tag-purple-border: #d9cffa;
+  --tag-purple-text: #4530a0;
+  --tag-green-bg: #e6f6ec;
+  --tag-green-border: #c3e9d1;
+  --tag-green-text: #1b5e37;
+  --tag-moss-bg: #eaf5e4;
+  --tag-moss-border: #cfe7c2;
+  --tag-moss-text: #2f5a21;
+  --tag-red-bg: #fdeaec;
+  --tag-red-border: #f8ccd1;
+  --tag-red-text: #9b2430;
+  --tag-orange-bg: #fdf0e6;
+  --tag-orange-border: #f6d9bf;
+  --tag-orange-text: #8a4a1c;
+  --tag-amber-bg: #fdf6e3;
+  --tag-amber-border: #f0e2b0;
+  --tag-amber-text: #74530e;
+  --tag-teal-bg: #e4f6f3;
+  --tag-teal-border: #c0e8e1;
+  --tag-teal-text: #10605a;
+  --tag-yellow-bg: #fbf8e2;
+  --tag-yellow-border: #ebe3ad;
+  --tag-yellow-text: #645808;
+  --tag-neutral-bg: #eceef1;
+  --tag-neutral-border: #dcdfe4;
+  --tag-neutral-text: #3a4047;
+}
+
+@variant sm {
+  :root {
+    --padding-global: 2rem;
+    --padding-section-sm: 1.5rem;
+    --padding-section-md: 2rem;
+    --padding-section-lg: 3rem;
+    --padding-section-page: 6rem;
+  }
+}
+@variant md {
+  :root {
+    --padding-global: 2.5rem;
+    --padding-section-sm: 1.75rem;
+    --padding-section-md: 2.25rem;
+    --padding-section-lg: 3.5rem;
+    --padding-section-page: 7rem;
+  }
+}
+@variant lg {
+  :root {
+    --padding-global: max(4vw, 2.5rem);
+    --padding-section-sm: 2.25rem;
+    --padding-section-md: 3.25rem;
+    --padding-section-lg: 5rem;
+    --padding-section-page: 8rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+  }
+  body {
+    @apply bg-background text-foreground font-normal;
+  }
+
+  h1,
+  .h1-style {
+    @apply text-[16px] leading-none font-medium tracking-normal;
+  }
+
+  h2,
+  .h2-style {
+    @apply text-[16px] leading-none font-semibold tracking-normal;
+  }
+
+  h3,
+  .h3-style {
+    @apply text-[16px] leading-none font-normal tracking-normal;
+  }
+
+  h4,
+  h5,
+  h6 {
+    @apply text-[14px] leading-none font-medium tracking-normal;
+  }
+
+  p,
+  .p-style {
+    @apply text-[14px] leading-[1.15] font-normal tracking-normal;
+  }
+
+  .lead-style {
+    @apply text-[14px] leading-none font-normal tracking-normal;
+  }
+
+  .caption-style {
+    @apply text-[12px] leading-none font-normal tracking-normal;
+  }
+
+  .eyebrow-style {
+    @apply text-[12px] leading-none font-normal;
+  }
+
+  html,
+  body {
+    scroll-behavior: smooth;
+    scroll-padding: 200px 0;
+  }
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+input:autofill,
+input:autofill:hover,
+input:autofill:focus,
+input:autofill:active,
+textarea:-webkit-autofill,
+textarea:autofill,
+select:-webkit-autofill,
+select:autofill {
+  -webkit-box-shadow: inset 0 0 0 1000px var(--card) !important;
+  box-shadow: inset 0 0 0 1000px var(--card) !important;
+  -webkit-text-fill-color: var(--foreground) !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  caret-color: var(--foreground);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+@layer components {
+}
+
+html[data-sidebar-resizing],
+html[data-sidebar-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.pswp .pswp__button--arrow--next .pswp__icn {
+  transform: none;
+}
+
+.pswp .pswp__icn-shadow {
+  display: none;
+}
+
+@media (max-width: 340px) {
+  html {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 300px) {
+  html {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,32 @@
+-- The password-era sign-in helpers, which nothing has called since 0008.
+--
+-- Clerk took over identity in `0008_clerk_identity.sql`, and
+-- `0006_session_privileges.sql` withdrew `crm_app`'s access to `sessions`
+-- for that reason. These two function grants were not withdrawn with it, so
+-- the application role could still execute both — and `password_hash` has
+-- been dead since the same migration.
+--
+-- ## Why drop rather than revoke
+--
+-- `app_find_user_for_signin(p_email text)` is SECURITY DEFINER, takes an
+-- email and nothing else, applies no tenancy check of any kind, and returns
+-- that user's id, name, email and password hash. There is no caller today
+-- and therefore no live exposure — but it is exactly the helper somebody
+-- reaches for when adding "does this email already have an account?" to the
+-- invite form, and wiring a caller-supplied address to it turns it into
+-- cross-tenant user enumeration and disclosure in one line.
+--
+-- A revoked function is a function somebody re-grants. A dropped one has to
+-- be rewritten, and whoever rewrites it will have to decide what it should
+-- be scoped by. That is the conversation worth forcing.
+--
+-- `app_set_initial_password` goes with it: nothing authenticates against
+-- `password_hash` any more, so a successful write achieves nothing, and
+-- leaving half of a removed feature behind is how the other half comes back.
+--
+-- Audited before writing this: no caller anywhere in the application, the
+-- tests or the schema. The column itself is left alone — dropping data is a
+-- separate decision from dropping the code that reached it.
+
+DROP FUNCTION IF EXISTS app_find_user_for_signin(text);
+DROP FUNCTION IF EXISTS app_set_initial_password(bigint, text);

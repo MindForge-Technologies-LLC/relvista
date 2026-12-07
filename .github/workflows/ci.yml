@@ -1,0 +1,106 @@
+# The gate that did not exist when a role with BYPASSRLS reached production.
+#
+# Cloudflare Workers Builds deploys this repository from a dashboard
+# configuration, and nothing ran the test suite on the way. This workflow does
+# not deploy and does not try to: it makes "is main green" a question with an
+# answer, so branch protection can require one before a merge reaches the
+# branch Cloudflare builds.
+#
+# Postgres 18 on purpose. Local development runs 16 and production is 18, and
+# the two differ in ways this schema has already been bitten by — PG 17+
+# records NOT NULL constraints in pg_constraint, which made a schema
+# comparison report twelve phantom differences. CI matches production.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        # 5434 because that is where scripts/dev-db.sh puts the local
+        # cluster, and the test harness defaults to it. Mapping the port
+        # here means no test needs a CI-specific environment variable.
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # The same two roles the application and the migrations use, with the
+      # same attributes. `crm_runtime` holding NOBYPASSRLS is what makes the
+      # isolation suite prove anything at all — run as a role that bypasses
+      # policies, every one of those tests passes for the wrong reason.
+      - name: Create the roles and the test database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 5434 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE crm_migrator LOGIN PASSWORD 'dev' CREATEDB BYPASSRLS;
+          CREATE ROLE crm_runtime LOGIN PASSWORD 'dev' NOBYPASSRLS NOSUPERUSER;
+          CREATE DATABASE salescrm_test OWNER crm_migrator;
+          SQL
+
+      - name: Apply migrations
+        env:
+          MIGRATE_URL: postgres://crm_migrator:dev@127.0.0.1:5434/salescrm_test
+        run: npm run db:migrate
+
+      - run: npm audit --omit=dev --audit-level=high
+
+      - run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - run: npm test
+
+      # The check that would have caught the leak. It asserts the connecting
+      # role cannot bypass row-level security, that every org_id table has it
+      # enabled, forced and policied, and that an unscoped read returns
+      # nothing. Run here against the test database; run it against
+      # production by hand before trusting a connection string.
+      - name: Verify tenant isolation and release schema
+        env:
+          DATABASE_URL: postgres://crm_runtime:dev@127.0.0.1:5434/salescrm_test
+        run: npm run release:check
+
+      - name: Build
+        # Validate the Worker artifact as well as Next.js compilation.
+        run: npm run build
+
+      - name: Verify build attestation
+        run: npm run artifact:check
+
+      # Preserve OpenNext's internal symlinks across the artifact service.
+      - run: tar -czf /tmp/crm-worker.tgz .open-next
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crm-worker-${{ github.sha }}
+          path: /tmp/crm-worker.tgz
+          include-hidden-files: true
+          retention-days: 3

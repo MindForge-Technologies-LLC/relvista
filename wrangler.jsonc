@@ -1,0 +1,176 @@
+{
+	// Deploying from Cloudflare Workers Builds (CI)
+	//
+	// ## Why `npm run build` is the OpenNext build
+	//
+	// Workers Builds runs an install step, a build step and a deploy step.
+	// Its deploy command defaults to `npx wrangler deploy`, and wrangler
+	// notices an OpenNext project and delegates to `opennextjs-cloudflare
+	// deploy` — which uploads whatever is already in .open-next and builds
+	// nothing. So the deploy step needs .open-next to exist, and the only
+	// thing that can produce it is the build step.
+	//
+	// That build step runs `npm run build`. It is set in the dashboard and
+	// cannot be set from here: the Workers Builds docs are explicit that it
+	// "does not honor the configurations set in Custom Builds within your
+	// Wrangler configuration file", and there is no `wrangler builds`
+	// command either. What *is* ours is what that script does. So `build`
+	// runs `opennextjs-cloudflare build`, which produces
+	//
+	//   .open-next/worker.js
+	//   .open-next/.build/open-next.config.edge.mjs   ← what deploy reads
+	//
+	// and `build:next` is the plain `next build` underneath it, named in
+	// open-next.config.ts so OpenNext does not shell back into `build` and
+	// call itself forever.
+	//
+	// It used to be the other way round: `build` was `next build`, which
+	// writes .next and not .open-next, so every push produced a green build
+	// and then "ERROR Could not find compiled Open Next config, did you run
+	// the build command?" at the deploy step. Nothing in the dashboard needs
+	// changing now; `npm run deploy` or `npm run build:cf` as commands work
+	// too, and all three paths end at the same bundle.
+	//
+	// ## Why the publishable key is a committed variable
+	//
+	// See "vars" below. The short version: it has to be on the Worker at
+	// runtime, nothing fails when it is absent, and a value a deploy can
+	// silently omit does not belong anywhere a deploy cannot see.
+	//
+	// CLERK_SECRET_KEY and DATABASE_URL are secrets, runtime-only, set with
+	// `wrangler secret put` and preserved across deploys. None of the three
+	// are needed at build time: every auth-touching route is dynamic, so a
+	// keyless build completes cleanly — which is exactly why a missing one
+	// cannot fail the build.
+	//
+	// Node comes from .nvmrc. The build image's default tracks the latest
+	// minor and the docs say it is "updated regularly", which is a change
+	// arriving on a push nobody made.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// worker.mjs wraps .open-next/worker.js to add the Cron Trigger below; see
+	// the comment at the top of that file for why the scheduler moved here.
+	"main": "worker.mjs",
+	"name": "sales-crm",
+    // Explicit targets keep staging secrets, auth and database bindings separate.
+    // Public release vars are supplied by scripts/publish-release.mjs.
+    // Service bindings are not inherited by named environments, so SELF is
+    // repeated in each, pointing at that environment's own Worker.
+    "env": {
+      "staging": {"name":"sales-crm-staging","vars":{"CRM_ENVIRONMENT":"staging"},"services":[{"binding":"SELF","service":"sales-crm-staging"}],"r2_buckets":[{"binding":"ATTACHMENTS","bucket_name":"sales-crm-attachments-staging"}]},
+      "production": {"name":"sales-crm","vars":{"CRM_ENVIRONMENT":"production"},"services":[{"binding":"SELF","service":"sales-crm"}],"r2_buckets":[{"binding":"ATTACHMENTS","bucket_name":"sales-crm-bucket"}]}
+    },
+	// The background scheduler: reminders, digests, report emails, sequences,
+	// renewals, webhooks, billing reconciliation and notices, then mailbox
+	// sync. It was a GitHub Actions cron until 17 November 2026 (worker.mjs
+	// explains why it moved). SELF lets each batch run as its own request.
+	"triggers": { "crons": ["*/15 * * * *"] },
+	"services": [{ "binding": "SELF", "service": "sales-crm" }],
+	// File attachments (migration 0059). Postgres holds who may see a file;
+	// this bucket holds the bytes under keys the database hands out
+	// (`org/<org_id>/<uuid>`). Never public: every download goes through
+	// /api/attachments/[id], which reads the row under the workspace's policy
+	// first. Like SELF, R2 bindings are not inherited by named environments,
+	// so staging and production name their own buckets above.
+	// `sales-crm-bucket` was created in the dashboard on 19 November 2026; its
+	// public r2.dev URL is off and must stay off.
+	"r2_buckets": [{ "binding": "ATTACHMENTS", "bucket_name": "sales-crm-bucket" }],
+	"compatibility_date": "2026-11-06",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	// Clerk's publishable key, in the repository on purpose.
+	//
+	// Despite the NEXT_PUBLIC_ prefix it is not inlined into the client
+	// bundle: a production build compiles it to
+	// `process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || ''` inside
+	// .next/server, read per request and handed to the browser from there.
+	// So the Worker needs it in its own environment. Locally it arrives
+	// because OpenNext compiles .env.local into .open-next/next-env.mjs; a
+	// CI checkout has no .env.local, so that file is not generated at all
+	// and there is nothing to fall back to. `populateProcessEnv` in
+	// OpenNext's worker init copies this map into process.env before
+	// reading next-env.mjs, so this is the value that wins either way.
+	//
+	// It is here rather than in the dashboard because nothing goes red when
+	// it is missing. Every route that touches auth is dynamic, so the build
+	// does not need it and cannot miss it; the failure surfaces in the
+	// browser as "publishableKey passed to Clerk is invalid", on a deploy
+	// that reported success. A variable like that has to travel with the
+	// commit that needs it.
+	//
+	// Publishing it costs nothing: it identifies the Clerk instance and
+	// ships to every visitor in the page already — it is a name, not a
+	// credential. CLERK_SECRET_KEY is the one that matters and is a secret.
+	//
+	// Your own Clerk instance's publishable key (pk_live_… in production). It is public, not a secret.
+	"vars": {
+		"NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_REPLACE_WITH_YOUR_CLERK_PUBLISHABLE_KEY",
+		// The canonical origin, and not decoration.
+		//
+		// `SITE_URL` in lib/seo.ts falls back to https://example.com when
+		// this is unset, and robots.ts compares the request's host against
+		// it — so an unset value does not merely produce odd canonical tags,
+		// it serves `Disallow: /` to every crawler on the real domain. That
+		// went unnoticed while every route redirected to sign-in and there
+		// was nothing to index. There is a landing page now.
+		//
+		// Set CANONICAL_HOST as well to redirect workers.dev page requests to your domain (worker.mjs).
+		"NEXT_PUBLIC_SITE_URL": "https://crm.example.com",
+		// Printed on Help and the invitation page (lib/company.ts). Use a mailbox someone reads.
+		"NEXT_PUBLIC_SUPPORT_EMAIL": "support@example.com"
+	},
+	// Keep the logs.
+	//
+	// Without this a Worker exception exists only in the browser, as
+	// "This page couldn't load" and a number, and the only way to read the
+	// stack is to have `wrangler tail` already attached when somebody
+	// reproduces it. That is not a diagnosis, it is a stakeout — and it is
+	// why the signed-in page failing has twice been a screenshot rather
+	// than an error.
+	//
+	// `head_sampling_rate: 1` keeps every request. This is a dashboard
+	// behind auth, not a public endpoint: the traffic is small and the
+	// interesting requests are rare, so sampling would mostly discard the
+	// ones worth having.
+	/*
+	 * Run the Worker next to the database, not next to the visitor.
+	 *
+	 * Almost nothing here is served from the edge: every page under
+	 * `(app)` resolves the session and then issues several scoped queries,
+	 * and `loadForecast` alone makes five serial round trips inside one
+	 * transaction. The database is a single Neon compute in
+	 * eu-central-1, so without this a visitor in Sydney pays Sydney to
+	 * Frankfurt latency once per query while the Worker runs beside them
+	 * for no benefit.
+	 *
+	 * Smart placement measures this and moves the Worker to Frankfurt, so
+	 * the long leg is paid once by the HTML response instead of five or
+	 * ten times by the queries behind it.
+	 */
+	"placement": {
+		"mode": "smart"
+	},
+
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"traces": {"enabled": true,"head_sampling_rate": 0.1}
+	},
+	// No incremental cache, and so no self-reference service binding.
+	//
+	// Every page here is dynamic: it reads Postgres per request and sits
+	// behind auth, so there is nothing safely cacheable at the edge. Caching a
+	// per-tenant dashboard is how one organisation's pipeline ends up served
+	// to another. The two metadata routes that carry a revalidate hint
+	// (llms.txt, sitemap.xml) are cheap enough to re-render.
+	//
+	// No IMAGES binding either: Cloudflare Images is a paid transformation
+	// product, and `images.unoptimized` in next.config.ts means nothing ever
+	// requests /_next/image. Adding one without the other would bill for a
+	// code path that is never reached.
+}

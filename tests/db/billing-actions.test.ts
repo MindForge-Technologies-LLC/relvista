@@ -9,6 +9,9 @@ vi.mock("@/lib/auth/context", () => ({
   currentDbUser: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+// after() needs a request scope, which a test has none of: unmocked it throws inside createInvitationAction,
+// whose catch turns that into "Could not create that invitation". The work it defers (sending) is not under test.
+vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: vi.fn() }));
 
 import * as work from "@/app/actions/work";
 import * as settings from "@/app/actions/settings";
